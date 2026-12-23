@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carnet de publications</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:32px 5%;max-width:1100px;color:#182f34;background:#f6f6ef;font:16px/1.5 system-ui}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:2px solid;padding-bottom:20px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font: bold clamp(32px,5vw,54px) Georgia;letter-spacing:-1px}
+h2{font: bold 24px Georgia}small{font-weight:bold;color:#176955;letter-spacing:1px}
+input,textarea,button{font:inherit;border:1px solid #bdcbc5;background:white;border-radius:8px;padding:9px 13px;color:inherit}
+input,textarea{display:block;width:100%;margin:5px 0 16px}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#146852}
+.primary{background:#126551;color:white}.danger{color:#aa3125}
+main{display:grid;grid-template-columns:1fr 320px;gap:32px;margin-top:24px}
+article,form{padding:22px;border:1px solid #dde1d9;border-radius:14px;background:white;margin-bottom:16px;overflow-wrap:anywhere}
+form{align-self:start;position:sticky;top:16px;background:#e5eee6}
+form h2,article p{margin-bottom:18px}article p{white-space:pre-line;color:#465859;margin-top:10px}
+article h2{margin-top:8px}#status{color:#973622}#count{display:block;margin-bottom:14px}
+@media(max-width:760px){main{display:flex;flex-direction:column-reverse;gap:0}form{position:static;width:100%}}
+</style>
+<header><div><small>NODE.JS &nbsp; / &nbsp; API REST</small><h1>Publications</h1></div>
+<button id="reload">Actualiser</button></header>
+<p id="status" role="alert"></p>
+<main>
+<section><input type="search" id="search" placeholder="Rechercher par titre ou contenu" aria-label="Rechercher">
+<small id="count"></small><div id="list"></div></section>
+<form>
+<h2 id="heading">Nouvelle publication</h2>
+<label>N° de l’auteur<input type="number" min="1" value="1" required id="author"></label>
+<label>Titre<input required id="title"></label>
+<label>Contenu<textarea required rows="6" id="body"></textarea></label>
+<nav><button class="primary" id="submitPost">Publier</button><button type="reset">Annuler</button></nav>
+</form>
+</main>
+<template id="card">
+<article><small></small><h2></h2><p></p>
+<nav><button>Modifier</button><button class="danger">Supprimer</button></nav></article>
+</template>
+<script>
+const $ = selector => document.querySelector(selector);
+const api = 'http://localhost:3000/api/posts';
+let posts = [];
+let editing = null;
+
+async function request(method, suffix = '', data) {
+    $('#status').textContent = '';
+    const response = await fetch(api + suffix, {
+        method, headers: data ? {'Content-Type':'application/json'} : {},
+        body: JSON.stringify(data)
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+}
+
+function showError(error) {
+    $('#status').textContent = error.message;
+    $('#status').scrollIntoView();
+}
+
+async function load() {
+    try {
+        posts = (await request('GET')).reverse();
+        render();
+    } catch (error) { showError(error); }
+}
+
+function render() {
+    const query = $('#search').value.toLowerCase();
+    const visible = posts.filter(p => (p.title + ' ' + p.body).toLowerCase().includes(query));
+    $('#count').textContent = visible.length + ' / ' + posts.length + ' PUBLICATIONS';
+    $('#list').replaceChildren();
+    for (const post of visible) {
+        const card = $('#card').content.cloneNode(true);
+        card.querySelector('small').textContent = '#' + post.id + '  ·  AUTEUR ' + post.userId;
+        card.querySelector('h2').textContent = post.title;
+        card.querySelector('p').textContent = post.body;
+        card.querySelector('button').onclick = async () => {
+            try {
+                const current = await request('GET', '/' + post.id);
+                editing = current.id;
+                $('#author').value = current.userId;
+                $('#title').value = current.title;
+                $('#body').value = current.body;
+                $('#heading').textContent = 'Modifier le n° ' + editing;
+                $('#submitPost').textContent = 'Enregistrer';
+                $('#title').focus();
+            } catch (error) { showError(error); }
+        };
+        card.querySelector('.danger').onclick = async () => {
+            if (!confirm('Supprimer la publication n° ' + post.id + ' ?')) return;
+            try {
+                await request('DELETE', '/' + post.id);
+                if (editing === post.id) $('form').reset();
+                await load();
+            } catch (error) { showError(error); }
+        };
+        $('#list').append(card);
+    }
+}
+
+$('form').onreset = () => {
+    editing = null;
+    $('#heading').textContent = 'Nouvelle publication';
+    $('#submitPost').textContent = 'Publier';
+};
+$('form').onsubmit = async event => {
+    event.preventDefault();
+    $('#submitPost').disabled = true;
+    try {
+        const data = {userId: Number($('#author').value), title: $('#title').value, body: $('#body').value};
+        await request(editing ? 'PUT' : 'POST', editing ? '/' + editing : '', data);
+        $('form').reset();
+        $('#search').value = '';
+        await load();
+        window.scrollTo(0, 0);
+    } catch (error) { showError(error); }
+    finally { $('#submitPost').disabled = false; }
+};
+$('#search').oninput = render;
+$('#reload').onclick = load;
+load();
+</script>
+</html>
