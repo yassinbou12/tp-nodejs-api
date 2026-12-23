@@ -6,7 +6,10 @@
   "main": "server.js",
   "scripts": {
     "seed": "node seed.js",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node test/api.js"
   },
-  "engines": { "node": ">=14" }
+  "engines": {
+    "node": ">=14"
+  }
 }
