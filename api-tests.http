@@ -1,0 +1,32 @@
+@base = http://localhost:3000/api/posts
+
+### Lister les publications
+GET {{base}}
+
+### Lire la première publication
+GET {{base}}/1
+
+### Créer une publication
+# @name creation
+POST {{base}}
+Content-Type: application/json
+
+{"userId":1,"title":"Mon nouveau post","body":"Un exemple créé via l’API."}
+
+### Modifier la publication créée
+PUT {{base}}/{{creation.response.body.$.id}}
+Content-Type: application/json
+
+{"userId":1,"title":"Post modifié","body":"Le contenu a été mis à jour."}
+
+### Supprimer la publication créée
+DELETE {{base}}/{{creation.response.body.$.id}}
+
+### Vérifier sa suppression (404)
+GET {{base}}/{{creation.response.body.$.id}}
+
+### Corps incomplet (400)
+POST {{base}}
+Content-Type: application/json
+
+{}
