@@ -1,0 +1,12 @@
+{
+  "name": "tp-nodejs-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "API REST de publications avec Node.js et stockage JSON",
+  "main": "server.js",
+  "scripts": {
+    "seed": "node seed.js",
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=14" }
+}
